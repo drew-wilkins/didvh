@@ -56,10 +56,11 @@ The resulting threats, and their mitigations, are:
   the web location is a second factor an attacker who steals the update keys
   also needs in order to publish. A `did:vh` log has no such location, so an
   attacker with the update keys can distribute a valid update through any
-  source. Mitigation: `did:vh` requires each entry to commit to the hashes
-  of the keys that can sign the next entry (see [Authorized
-  Keys](#authorized-keys)), so the keys that sign each entry are
-  revealed only when they are used and cannot sign again, and
+  source. Mitigation: `did:vh` commits to the hashes of the keys that can
+  sign later entries (see [Authorized Keys](#authorized-keys)), so the keys
+  that sign each entry are revealed only when they are used, and cannot sign
+  again once a new `nextKeyHashes` is set, which is recommended in every
+  entry signed with a key that is not post-quantum, and
   [[ref: DID Controllers]] are expected to use
   [[ref: witnesses]] for DIDs relied on by many parties, so that an update
   also needs the approval of a threshold of [[ref: witnesses]] (see [DID
@@ -250,9 +251,12 @@ Residual risks include:
     the verifiability of the DID.
 - Compromise of [[ref: DID Controller]] private keys.
   - [Committed next keys](#next-key-hash-generation-and-verification)
-    limit this risk: a compromised key that has already signed an entry
-    cannot sign another, and a key committed in `nextKeyHashes` but not
-    yet used is not revealed.
+    limit this risk: a compromised key can sign entries only until the
+    [[ref: DID Controller]] sets a new `nextKeyHashes` that does not list
+    it, after which it can never sign again, and a key committed in
+    `nextKeyHashes` but not yet used is not revealed. Setting a new
+    `nextKeyHashes` in every entry leaves a key that has signed an entry
+    with no further use.
   - Other good security practices also help, such as using hardware security
     modules (HSMs) or secure enclaves for key storage, enforcing strong access
     controls, maintaining secure backups of critical keys, and performing
@@ -272,9 +276,8 @@ All DID operations (create, update, deactivate) are integrity-protected by the
 cryptographic verification of [[ref: DID Log entries]]. Update authentication
 is provided by verifying the [[ref: DID Controller]]'s proof(s) against the
 keys authorized for the entry: the keys bound into the [[ref: SCID]] for the
-first entry, or a key committed in the previous entry's
-`nextKeyHashes` that has not signed an earlier entry (see [Authorized
-Keys](#authorized-keys)).
+first entry, or a key whose hash is in the active `nextKeyHashes` (see
+[Authorized Keys](#authorized-keys)).
 
 Because a `did:vh` [[ref: DID Log]] and its entries are self-certifying, they
 can be verified and trusted regardless of how they are obtained — passed with
@@ -352,19 +355,28 @@ the private key of an elliptic curve key pair, such as an Ed25519 key used
 with the `eddsa-jcs-2022` cryptosuite, from its public key. An attacker able
 to do so could use any public key it sees to sign an update to the DID.
 
-`did:vh` requires each entry to commit, by hash, to the keys that can sign
-the next entry, and allows each key to sign only one entry. This technique,
-known as [[ref: key pre-rotation]], limits this threat for the keys that
-authorize updates:
+`did:vh` commits, by hash in `nextKeyHashes`, to the keys that can sign
+later entries. This technique, known as [[ref: key pre-rotation]], limits
+this threat for the keys that authorize updates, when the
+[[ref: DID Controller]] sets a new `nextKeyHashes` in every entry signed
+with such a key, as this specification recommends:
 
 - A key that can sign the next [[ref: log entry]] is published only as a
-  hash, in the previous entry's `nextKeyHashes`. Calculating a public key
+  hash, in the active `nextKeyHashes`. Calculating a public key
   from its hash is not expected to become feasible with a quantum computer,
   so the attack cannot start until the key is revealed.
-- A key is revealed only when it signs an entry, and it then becomes a
-  [[ref: used key]] that cannot sign a later entry in the log. Calculating
-  its private key therefore does not let the attacker extend the genuine
+- A key is revealed only when it signs an entry. If that entry sets a new
+  `nextKeyHashes`, the key is no longer authorized, and, as a
+  [[ref: used key]], it can never be committed to again. Calculating its
+  private key therefore does not let the attacker extend the genuine
   [[ref: DID Log]].
+
+A [[ref: DID Controller]] that omits `nextKeyHashes` from an entry signed
+with such a key leaves the revealed key authorized to sign the next entry,
+so an attacker that calculates its private key could extend the genuine
+[[ref: DID Log]]. A post-quantum key can safely sign many entries, which is
+why this specification recommends a new `nextKeyHashes` only for entries
+that have no post-quantum proof.
 
 Committing to the next keys is especially valuable for `did:vh`, for the reason
 given under [No Authoritative Location](#no-authoritative-location). Some
@@ -373,7 +385,7 @@ exposure remains:
 - **Alternative entries signed with revealed keys.** Each published entry
   reveals the key that signed it. An attacker that calculates that private
   key can sign a *different* entry in the same position, starting an
-  alternative branch of the log in which the key has not been used. The same
+  alternative branch of the log in which the key is still authorized. The same
   applies to an entry that has been shared, such as with [[ref: witnesses]],
   but not yet published. A `did:vh` log has no web location whose control
   the attacker would also need, so the result is a forked log, as described

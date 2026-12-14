@@ -71,6 +71,16 @@ locate and retrieve specific content associated with a DID. Examples include
 configuration files, schemas, credential definitions, logos, images or other
 data linked to the DID.
 
+[[def: did:key]]
+
+~ `did:key` as described in the [W3C
+specification](https://w3c-ccg.github.io/did-key-spec/) is a DID method that
+derives a DID document directly from a single, encoded cryptographic public
+key, requiring no registry, ledger, or network interaction to resolve. In
+`did:vh`, the `verificationMethod` of a proof on a [[ref: log entry]] or a
+[[ref: witness]] proof is the `did:key` verification method of the signing
+key. See [Proof Verification Methods](#proof-verification-methods).
+
 [[def: Entry Hash, entryHash, entry hashes]]
 
 ~ A `did:vh` entry hash is a hash generated using a formally defined process
@@ -133,9 +143,8 @@ lasting identifiers -- decades.
 cryptographic key to commit to the public key it will rotate to next, without
 exposing that public key. It prevents an attacker that gains knowledge of the
 current private key from rotating to a new key known only to the attacker. In
-`did:vh`, each [[ref: log entry]] commits, in its `nextKeyHashes`
-[[ref: parameter]], to the hashes of the keys that can sign the next entry,
-and each key can sign only one entry.
+`did:vh`, the `nextKeyHashes` [[ref: parameter]] commits to the hashes of
+the keys that can sign later entries.
 
 [[def: Resolver, Resolvers]]
 
@@ -143,6 +152,14 @@ and each key can sign only one entry.
 specification: given a `did:vh` DID and a [[ref: DID Log]] passed in its
 resolution options, it verifies the log and returns the current or a
 historical [[ref: DIDDoc]].
+
+[[def: revealed key, revealed keys]]
+
+~ A key identified by the `verificationMethod` of a proof on a
+[[ref: log entry]] that is earlier in the [[ref: DID Log]]. A later proof
+signed by a revealed key can identify it by its hash, in a
+`verificationHash`, instead of repeating the key. See [Proof Verification
+Methods](#proof-verification-methods).
 
 [[def: self-certifying identifier, self-certifying identifiers, SCID, SCIDs]]
 
@@ -155,9 +172,10 @@ SCID.
 
 [[def: used key, used keys]]
 
-~ A key that can no longer authorize a [[ref: log entry]]: a key that signed
-a proof of an earlier entry. See [Authorized
-Keys](#authorized-keys).
+~ A key that has signed a proof on a [[ref: log entry]] of the DID. The
+hash of a used key cannot appear in any `nextKeyHashes` set afterwards, so a
+used key can sign further entries only while the `nextKeyHashes` that
+authorized it remains in effect. See [Authorized Keys](#authorized-keys).
 
 [[def: Verifiable Credential, Verifiable Credentials]]
 

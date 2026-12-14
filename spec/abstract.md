@@ -39,10 +39,16 @@ is the authentic history of the DID, wherever it came from.
   of updates to the [[ref: DIDDoc]], from creation to deactivation.
 - [[ref: DIDDoc]] updates containing a proof signed by a
   [[ref: DID Controller]]-authorized key.
-- Committed next keys: each update commits to the hashes of the only keys
-  allowed to sign the next update, and each key can sign only one update (a
-  technique known as key pre-rotation). This prevents the loss of control of
-  a DID in cases where an active private key is compromised.
+- Committed next keys: the DID commits to the hashes of the only keys
+  allowed to sign later updates, and setting a new list permanently retires
+  the keys that have signed (a technique known as key pre-rotation). This
+  prevents the loss of control of a DID in cases where an active private key
+  is compromised.
+- A compact [[ref: DID Log]], even with large post-quantum keys: keys that
+  can sign updates and [[ref: witness]] keys are identified in the
+  [[ref: parameters]] by their hashes rather than listed in full, and a key
+  that signs many updates is published in full only in the first proof it
+  signs, with later proofs referring to it by its hash.
 - An optional mechanism for having collaborating [[ref: witnesses]] approve
   updates to the DID by a [[ref: DID Controller]] before they are distributed.
 - Support for cryptographic agility through versioned specification upgrades,

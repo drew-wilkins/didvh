@@ -31,8 +31,8 @@ Everything else is kept as close to `did:webvh` as makes sense. The
 [[ref: DID Log]] format, [[ref: parameters]], [[ref: SCID]] and entry-hash
 algorithms, [[ref: witnesses]], [[ref: watchers]], and the
 version-selection resolution options are those of `did:webvh`. Key
-authorization is that of the draft v2.0 of `did:webvh`: every entry commits
-to the hashes of the keys that can sign the next entry, and the keys that sign
+authorization is that of the draft v2.0 of `did:webvh`: `nextKeyHashes`
+commits to the hashes of the keys that can sign later entries, and the keys that sign
 the first entry are bound into the [[ref: SCID]] (see [Relationship to
 `did:webvh`](#relationship-to-didwebvh)). Implementations of `did:webvh` can support `did:vh`
 by replacing the DID-to-HTTPS transformation with the [resolution
@@ -56,7 +56,7 @@ The following is a `tl;dr` summary of how `did:vh` works:
        of the current and future [[ref: log entries]], such as the version of
        the `did:vh` specification being used, the [[ref: SCID]], the keys
        that sign the first entry, and the hashes of the keys that can sign
-       the next entry.
+       later entries.
     4. `state` -- the new version of the [[ref: DIDDoc]].
     5. `proof` -- one or more [[ref: Data Integrity]] proofs across the
        entry, each signed by a key the [[ref: DID Controller]] has
